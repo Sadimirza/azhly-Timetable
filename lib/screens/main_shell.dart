@@ -4,81 +4,133 @@ import 'package:provider/provider.dart';
 import '../constants/app_theme.dart';
 import '../utils/auth_provider.dart';
 import 'dashboard_screen.dart';
-import 'search_screen.dart';
-import 'free_rooms_screen.dart';
-import 'timetable_heatmap_screen.dart';
+import 'find_room_screen.dart';
+import 'notifications_screen.dart';
 import 'profile_screen.dart';
+import 'settings_screen.dart';
+import 'login_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
   @override
-  State<MainShell> createState() => MainShellState();
+  State<MainShell> createState() => _MainShellState();
 }
 
-class MainShellState extends State<MainShell> {
-  int _selectedIndex = 0;
+class _MainShellState extends State<MainShell> {
+  int _currentIndex = 0;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  void goToRoomsTab() => setState(() => _selectedIndex = 2);
-
-  final List<Widget> _screens = [
-    const DashboardScreen(),
-    const SearchScreen(),
-    const FreeRoomsScreen(),
-    const TimetableHeatmapScreen(),
-    const ProfileScreen(),
+  final List<Map<String, dynamic>> _menuItems = [
+    {'title': 'Dashboard', 'icon': Icons.dashboard_outlined, 'activeIcon': Icons.dashboard},
+    {'title': 'Find Room', 'icon': Icons.search_outlined, 'activeIcon': Icons.search},
+    {'title': 'Notifications', 'icon': Icons.notifications_outlined, 'activeIcon': Icons.notifications},
+    {'title': 'Profile', 'icon': Icons.person_outline, 'activeIcon': Icons.person},
+    {'title': 'Settings', 'icon': Icons.settings_outlined, 'activeIcon': Icons.settings},
   ];
 
-  static const List<Map<String, dynamic>> _tabs = [
-    {'label': 'Dashboard', 'icon': Icons.dashboard_outlined, 'active': Icons.dashboard},
-    {'label': 'Search', 'icon': Icons.tune_outlined, 'active': Icons.tune},
-    {'label': 'Rooms', 'icon': Icons.meeting_room_outlined, 'active': Icons.meeting_room},
-    {'label': 'Heatmap', 'icon': Icons.grid_view_outlined, 'active': Icons.grid_view},
-    {'label': 'Profile', 'icon': Icons.person_outline, 'active': Icons.person},
-  ];
+  Widget _getScreen(int index) {
+    switch (index) {
+      case 0: return const DashboardScreen();
+      case 1: return const FindRoomScreen();
+      case 2: return const NotificationsScreen();
+      case 3: return const ProfileScreen();
+      case 4: return const SettingsScreen();
+      default: return const DashboardScreen();
+    }
+  }
+
+  void _showLogoutDialog(BuildContext context, AuthProvider auth) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text('Are you sure you want to logout from AZHLY?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await auth.logout();
+              if (context.mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false,
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final tabTitles = ['Dashboard', 'Search Filters', 'Free Rooms', 'Timetable Heatmap', 'Profile'];
 
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: AppColors.bgLight,
+
+      // ─── App Bar ───
       appBar: AppBar(
         backgroundColor: AppColors.navyDark,
         elevation: 0,
-        titleSpacing: 16,
+        leading: IconButton(
+          icon: const Icon(Icons.menu, color: Colors.white),
+          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+        ),
         title: Row(
           children: [
+            // AZHLY Logo placeholder - replace with real logo image later
             Container(
               width: 32, height: 32,
-              decoration: BoxDecoration(color: AppColors.sidebarActive, shape: BoxShape.circle),
-              child: const Center(child: Text('AZ', style: TextStyle(color: AppColors.brandPink, fontSize: 11, fontWeight: FontWeight.bold))),
+              decoration: BoxDecoration(
+                color: AppColors.sidebarActive,
+                shape: BoxShape.circle,
+              ),
+              child: const Center(
+                child: Text('AZ', style: TextStyle(color: AppColors.brandPink, fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
             ),
-            const SizedBox(width: 10),
-            Column(
+            const SizedBox(width: 8),
+            const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('AZHLY', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 2)),
-                Text(tabTitles[_selectedIndex], style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11, fontWeight: FontWeight.normal)),
+                Text('AZHLY', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 2)),
+                Text('Smart Timetable System', style: TextStyle(color: Color(0x88FFFFFF), fontSize: 9, fontWeight: FontWeight.normal)),
               ],
             ),
           ],
         ),
         actions: [
-          // Notification bell
+          // Search icon
+          IconButton(
+            icon: const Icon(Icons.search, color: Colors.white),
+            onPressed: () {
+              setState(() => _currentIndex = 1);
+              _scaffoldKey.currentState?.closeDrawer();
+            },
+          ),
+          // Notification bell with badge
           Stack(
             alignment: Alignment.center,
             children: [
               IconButton(
                 icon: const Icon(Icons.notifications_outlined, color: Colors.white),
-                onPressed: () => _showNotifications(context),
+                onPressed: () {
+                  setState(() => _currentIndex = 2);
+                },
               ),
               Positioned(
                 top: 10, right: 10,
                 child: Container(
                   width: 16, height: 16,
-                  decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: AppColors.brandPink, shape: BoxShape.circle),
                   child: const Center(child: Text('3', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold))),
                 ),
               ),
@@ -88,168 +140,157 @@ class MainShellState extends State<MainShell> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: GestureDetector(
-              onTap: () => setState(() => _selectedIndex = 4),
-              child: Container(
-                width: 34, height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.purple,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.brandPink, width: 1.5),
-                ),
-                child: Center(
-                  child: Text(auth.userInitial, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                ),
+              onTap: () => setState(() => _currentIndex = 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        auth.userName.isNotEmpty ? auth.userName : 'User',
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        auth.userDept.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim(),
+                        style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 10),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 34, height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.purple,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.brandPink, width: 1.5),
+                    ),
+                    child: Center(
+                      child: Text(auth.userInitial, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ],
       ),
-      body: IndexedStack(index: _selectedIndex, children: _screens),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.navyDark,
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, -3))],
-        ),
+
+      // ─── Drawer ───
+      drawer: Drawer(
+        backgroundColor: AppColors.navyDark,
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: List.generate(_tabs.length, (i) {
-                final tab = _tabs[i];
-                final isActive = _selectedIndex == i;
-                return GestureDetector(
-                  onTap: () => setState(() => _selectedIndex = i),
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isActive ? AppColors.sidebarActive : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
+          child: Column(
+            children: [
+              // Drawer Header
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 56, height: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.purple,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.brandPink, width: 2),
+                      ),
+                      child: Center(
+                        child: Text(auth.userInitial, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                      ),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isActive ? tab['active'] as IconData : tab['icon'] as IconData,
-                          size: 22,
-                          color: isActive ? AppColors.white : AppColors.white.withOpacity(0.5),
+                    const SizedBox(height: 10),
+                    Text(auth.userName.isNotEmpty ? auth.userName : 'User', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text(auth.userEmail, style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: AppColors.sidebarActive, borderRadius: BorderRadius.circular(20)),
+                      child: Text(
+                        auth.userDept.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim(),
+                        style: const TextStyle(color: Colors.white, fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(color: Color(0x33FFFFFF), height: 1),
+              const SizedBox(height: 8),
+
+              // Menu Items
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    ..._menuItems.asMap().entries.map((entry) {
+                      final i = entry.key;
+                      final item = entry.value;
+                      final isActive = _currentIndex == i;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 4),
+                        decoration: BoxDecoration(
+                          color: isActive ? AppColors.sidebarActive : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          tab['label'] as String,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-                            color: isActive ? AppColors.white : AppColors.white.withOpacity(0.5),
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(
+                            isActive ? item['activeIcon'] as IconData : item['icon'] as IconData,
+                            color: isActive ? Colors.white : Colors.white.withOpacity(0.6),
+                            size: 22,
                           ),
+                          title: Text(
+                            item['title'] as String,
+                            style: TextStyle(
+                              color: isActive ? Colors.white : Colors.white.withOpacity(0.7),
+                              fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+                              fontSize: 14,
+                            ),
+                          ),
+                          // Notification badge
+                          trailing: i == 2
+                              ? Container(
+                                  width: 20, height: 20,
+                                  decoration: const BoxDecoration(color: AppColors.brandPink, shape: BoxShape.circle),
+                                  child: const Center(child: Text('3', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold))),
+                                )
+                              : null,
+                          onTap: () {
+                            setState(() => _currentIndex = i);
+                            Navigator.pop(context);
+                          },
                         ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+
+              // Logout button at bottom
+              const Divider(color: Color(0x33FFFFFF), height: 1),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: ListTile(
+                  dense: true,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  tileColor: const Color(0x22FF0000),
+                  leading: const Icon(Icons.logout, color: Color(0xFFFF6B6B), size: 22),
+                  title: const Text('Logout', style: TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w600, fontSize: 14)),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _showLogoutDialog(context, auth);
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
 
-  void _showNotifications(BuildContext context) {
-    final notifications = [
-      {'title': 'Booking Confirmed!', 'body': 'CS-101 booked for Monday 8:40 AM', 'time': '2 min ago', 'icon': Icons.check_circle, 'color': const Color(0xFF16A34A), 'read': false},
-      {'title': 'Room Available', 'body': 'SE-201 is now free on Tuesday', 'time': '1 hour ago', 'icon': Icons.meeting_room, 'color': AppColors.purple, 'read': false},
-      {'title': 'Booking Reminder', 'body': 'Your class starts in 30 minutes in CS-102', 'time': '3 hours ago', 'icon': Icons.alarm, 'color': const Color(0xFFEA580C), 'read': false},
-    ];
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        height: MediaQuery.of(context).size.height * 0.55,
-        decoration: const BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 10),
-              width: 40, height: 4,
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(children: const [
-                    Icon(Icons.notifications, color: AppColors.purple, size: 18),
-                    SizedBox(width: 8),
-                    Text('Notifications', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  ]),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xFFFEE2E2), borderRadius: BorderRadius.circular(10)),
-                    child: const Text('3 new', style: TextStyle(fontSize: 11, color: Color(0xFFDC2626), fontWeight: FontWeight.w600)),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 20),
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: notifications.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (ctx, i) {
-                  final n = notifications[i];
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                    leading: Container(
-                      width: 42, height: 42,
-                      decoration: BoxDecoration(
-                        color: (n['color'] as Color).withOpacity(0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(n['icon'] as IconData, color: n['color'] as Color, size: 22),
-                    ),
-                    title: Text(n['title'] as String, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(n['body'] as String, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                        const SizedBox(height: 2),
-                        Text(n['time'] as String, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                      ],
-                    ),
-                    trailing: Container(
-                      width: 8, height: 8,
-                      decoration: const BoxDecoration(color: AppColors.purple, shape: BoxShape.circle),
-                    ),
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.purple),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const Text('Mark all as read', style: TextStyle(color: AppColors.purple)),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      // ─── Body ───
+      body: _getScreen(_currentIndex),
     );
   }
 }

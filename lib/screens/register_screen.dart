@@ -2,9 +2,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../constants/app_theme.dart';
-import '../constants/app_data.dart';
 import '../utils/auth_provider.dart';
 import 'login_screen.dart';
+
+// Updated departments list with more options
+const List<String> kRegisterDepartments = [
+  'CS Department (CS)',
+  'Software Engineering (SE)',
+  'Artificial Intelligence (AI)',
+  'Cyber Security (CYS)',
+  'Data Science (DS)',
+  'Electrical Engineering (EE)',
+  'Mechanical Engineering (ME)',
+  'Management Sciences (MS)',
+  'Bioinformatics (BI)',
+  'Mathematics (MATH)',
+];
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -36,7 +49,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
 
-    final auth = context.read<AuthProvider>();
+    final auth = Provider.of<AuthProvider>(context, listen: false);
     final success = await auth.register(
       name: _nameCtrl.text.trim(),
       email: _emailCtrl.text.trim(),
@@ -48,10 +61,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _loading = false);
 
     if (success) {
-      // Logout immediately so user must login manually
       await auth.logout();
       if (!mounted) return;
-      // Show success screen
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => _RegisterSuccessScreen(
           name: _nameCtrl.text.trim(),
@@ -69,6 +80,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         child: SingleChildScrollView(
           child: Column(
             children: [
+              // Header
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
@@ -90,6 +102,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ],
                 ),
               ),
+
+              // Form
               Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
@@ -106,19 +120,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 4),
                       Text('Fill in your details to get started', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                       const SizedBox(height: 24),
+
+                      // Full Name
                       _buildLabel('Full Name'),
                       TextFormField(
                         controller: _nameCtrl,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(hintText: 'Your full name', prefixIcon: Icon(Icons.person_outline, size: 20)),
+                        decoration: const InputDecoration(
+                          hintText: 'Enter your full name',
+                          prefixIcon: Icon(Icons.person_outline, size: 20),
+                        ),
                         validator: (v) => v == null || v.isEmpty ? 'Name is required' : null,
                       ),
                       const SizedBox(height: 14),
-                      _buildLabel('Email'),
+
+                      // Email
+                      _buildLabel('Email Address'),
                       TextFormField(
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(hintText: 'you@university.edu', prefixIcon: Icon(Icons.email_outlined, size: 20)),
+                        decoration: const InputDecoration(
+                          hintText: 'Enter your email address',
+                          prefixIcon: Icon(Icons.email_outlined, size: 20),
+                        ),
                         validator: (v) {
                           if (v == null || v.isEmpty) return 'Email is required';
                           if (!v.contains('@')) return 'Enter a valid email';
@@ -126,44 +150,60 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         },
                       ),
                       const SizedBox(height: 14),
+
+                      // Department
                       _buildLabel('Department'),
                       DropdownButtonFormField<String>(
                         value: _selectedDept,
-                        decoration: const InputDecoration(prefixIcon: Icon(Icons.school_outlined, size: 20)),
-                        items: kDepartments.where((d) => d != 'All Departments')
-                            .map((d) => DropdownMenuItem(value: d, child: Text(d, style: const TextStyle(fontSize: 13))))
-                            .toList(),
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.school_outlined, size: 20),
+                        ),
+                        isExpanded: true,
+                        items: kRegisterDepartments.map((d) => DropdownMenuItem(
+                          value: d,
+                          child: Text(d, style: const TextStyle(fontSize: 13)),
+                        )).toList(),
                         onChanged: (v) => setState(() => _selectedDept = v!),
                       ),
                       const SizedBox(height: 14),
+
+                      // Password
                       _buildLabel('Password'),
                       TextFormField(
                         controller: _passCtrl,
                         obscureText: _obscurePass,
                         decoration: InputDecoration(
-                          hintText: 'Min. 6 characters',
+                          hintText: 'Enter 8 digit password',
                           prefixIcon: const Icon(Icons.lock_outline, size: 20),
                           suffixIcon: IconButton(
-                            icon: Icon(_obscurePass ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20, color: AppColors.textSecondary),
+                            icon: Icon(
+                              _obscurePass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                              size: 20, color: AppColors.textSecondary,
+                            ),
                             onPressed: () => setState(() => _obscurePass = !_obscurePass),
                           ),
                         ),
                         validator: (v) {
                           if (v == null || v.isEmpty) return 'Password is required';
-                          if (v.length < 6) return 'At least 6 characters';
+                          if (v.length < 8) return 'Password must be at least 8 characters';
                           return null;
                         },
                       ),
                       const SizedBox(height: 14),
+
+                      // Confirm Password
                       _buildLabel('Confirm Password'),
                       TextFormField(
                         controller: _confirmPassCtrl,
                         obscureText: _obscureConfirm,
                         decoration: InputDecoration(
-                          hintText: 'Repeat your password',
+                          hintText: 'Re-enter your password',
                           prefixIcon: const Icon(Icons.lock_outline, size: 20),
                           suffixIcon: IconButton(
-                            icon: Icon(_obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20, color: AppColors.textSecondary),
+                            icon: Icon(
+                              _obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                              size: 20, color: AppColors.textSecondary,
+                            ),
                             onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
                           ),
                         ),
@@ -174,6 +214,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         },
                       ),
                       const SizedBox(height: 24),
+
+                      // Register button
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -189,6 +231,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+
+                      // Login link
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -219,7 +263,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 }
 
-// ─── Registration Success Screen ───
+// ─── Success Screen ───
 class _RegisterSuccessScreen extends StatelessWidget {
   final String name;
   final String email;
@@ -236,35 +280,70 @@ class _RegisterSuccessScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                // Success icon
                 Container(
-                  width: 90, height: 90,
+                  width: 100, height: 100,
                   decoration: BoxDecoration(
                     color: const Color(0xFF16A34A),
                     shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: const Color(0xFF16A34A).withOpacity(0.4), blurRadius: 24, spreadRadius: 4)],
+                    boxShadow: [BoxShadow(color: const Color(0xFF16A34A).withOpacity(0.4), blurRadius: 28, spreadRadius: 5)],
                   ),
-                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 50),
+                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 55),
                 ),
-                const SizedBox(height: 28),
-                const Text('Registered Successfully!', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                const SizedBox(height: 32),
+
+                const Text(
+                  'Registered Successfully!',
+                  style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 12),
-                Text('Welcome, $name!', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 16), textAlign: TextAlign.center),
-                const SizedBox(height: 8),
-                Text('Your account has been created.\nPlease login to continue.', style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 14, height: 1.6), textAlign: TextAlign.center),
+                Text(
+                  'Welcome, $name! 🎉',
+                  style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 17),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Your account has been created successfully.\nPlease login to access your dashboard.',
+                  style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 14, height: 1.6),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+
+                // Email info box
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.sidebarActive,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.email_outlined, color: AppColors.brandPink, size: 16),
+                      const SizedBox(width: 8),
+                      Text(email, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 40),
+
+                // Go to Login button
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
+                  child: ElevatedButton.icon(
                     onPressed: () => Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(builder: (_) => const LoginScreen()),
                       (route) => false,
                     ),
+                    icon: const Icon(Icons.login, size: 18),
+                    label: const Text('Go to Login', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.purple,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('Go to Login', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ],
